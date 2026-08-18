@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<title>Scorepad</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Scorepad">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#14452F">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  /* Card-table felt */
+  --felt:#1B5E43;
+  --felt-deep:#0F3A29;
+  --felt-line:#2E7C5B;
+
+  /* Scorepad paper */
+  --paper:#FAF5E6;
+  --paper-shade:#F0E8D2;
+  --paper-edge:#E2D7BC;
+
+  /* Printed pad furniture */
+  --rule:#A6C4DD;
+  --margin:#CE6B6B;
+
+  /* Written marks */
+  --ink:#16305C;
+  --ink-soft:#5E6E88;
+  --pencil:#7C7268;
+  --brass:#B8892B;
+  --strike:#B4453F;
+
+  --row:46px;
+  --gutter:44px;
+  --col:82px;
+
+  --shadow-sheet:0 1px 0 var(--paper-edge), 0 18px 40px rgba(0,0,0,.34), 0 2px 6px rgba(0,0,0,.22);
+  --ease:cubic-bezier(.2,.8,.24,1);
+}
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+
+html,body{height:100%}
+body{
+  font-family:'Public Sans',system-ui,sans-serif;
+  color:var(--ink);
+  background:var(--felt-deep);
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* Felt table: woven weave + vignette */
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse at 50% 0%, var(--felt) 0%, var(--felt-deep) 78%),
+    repeating-linear-gradient(45deg, rgba(255,255,255,.022) 0 2px, transparent 2px 4px),
+    repeating-linear-gradient(-45deg, rgba(0,0,0,.03) 0 2px, transparent 2px 4px);
+}
+
+.app{
+  position:relative;z-index:1;
+  max-width:560px;margin:0 auto;
+  padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 96px);
+  min-height:100%;
+}
+
+/* ============ MASTHEAD ============ */
+.masthead{display:flex;align-items:center;gap:12px;padding:6px 4px 16px}
+.brand{
+  font-family:'Bricolage Grotesque',sans-serif;font-weight:800;
+  font-size:1.45rem;letter-spacing:-.03em;color:var(--paper);
+  display:flex;align-items:baseline;gap:9px;
+}
+.brand .pip{color:var(--brass);font-size:1rem;letter-spacing:.08em}
+.masthead .spacer{flex:1}
+
+.icon-btn{
+  width:40px;height:40px;border-radius:11px;border:1px solid rgba(250,245,230,.18);
+  background:rgba(250,245,230,.08);color:var(--paper);
+  font-size:1.05rem;display:grid;place-items:center;cursor:pointer;
+  transition:background .18s var(--ease),transform .12s var(--ease);
+}
+.icon-btn:hover{background:rgba(250,245,230,.16)}
+.icon-btn:active{transform:scale(.93)}
+.icon-btn.on{background:var(--brass);border-color:var(--brass);color:#2B1F06}
+
+/* ============ SHEET (the scorepad) ============ */
+.sheet{
+  position:relative;background:var(--paper);
+  border-radius:3px 3px 8px 8px;
+  box-shadow:var(--shadow-sheet);
+  margin-bottom:16px;overflow:hidden;
+  animation:layDown .42s var(--ease) both;
+}
+/* torn-off top edge of a pad */
+.sheet::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:7px;z-index:3;
+  background:
+    linear-gradient(180deg, rgba(0,0,0,.09), transparent),
+    repeating-linear-gradient(90deg, var(--paper) 0 7px, var(--paper-shade) 7px 9px);
+  -webkit-mask:radial-gradient(circle at 5px 0, transparent 4px, #000 4.5px) repeat-x 0 0/10px 7px;
+          mask:radial-gradient(circle at 5px 0, transparent 4px, #000 4.5px) repeat-x 0 0/10px 7px;
+}
+.sheet-pad{padding:24px 20px 22px}
+
+.sheet-title{
+  font-family:'Bricolage Grotesque',sans-serif;font-weight:800;
+  font-size:1.32rem;letter-spacing:-.025em;line-height:1.15;
+}
+.sheet-sub{
+  font-size:.8rem;color:var(--pencil);margin-top:5px;line-height:1.45;
+}
+.eyebrow{
+  font-family:'DM Mono',monospace;font-size:.66rem;font-weight:500;
+  text-transform:uppercase;letter-spacing:.19em;color:var(--margin);
+  margin-bottom:9px;
+}
+
+/* ============ FORM FURNITURE ============ */
+.field{margin-top:18px}
+.field-label{
+  display:block;font-family:'DM Mono',monospace;font-size:.66rem;font-weight:500;
+  text-transform:uppercase;letter-spacing:.16em;color:var(--pencil);margin-bottom:7px;
+}
+.input{
+  width:100%;padding:12px 2px 9px;border:0;border-bottom:1.5px solid var(--rule);
+  background:transparent;font-family:'Public Sans',sans-serif;
+  font-size:1.02rem;font-weight:600;color:var(--ink);outline:none;
+  transition:border-color .18s var(--ease);
+}
+.input::placeholder{color:#B9AE9C;font-weight:400}
+.input:focus{border-bottom-color:var(--ink)}
+.input:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:2px}
+
+.seg{display:flex;gap:0;border:1.5px solid var(--ink);border-radius:9px;overflow:hidden}
+.seg button{
+  flex:1;padding:11px 8px;border:0;background:transparent;cursor:pointer;
+  font-family:'Public Sans',sans-serif;font-size:.85rem;font-weight:700;color:var(--ink-soft);
+  transition:background .16s var(--ease),color .16s var(--ease);
+}
+.seg button+button{border-left:1.5px solid var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+
+/* ============ BUTTONS ============ */
+.btn{
+  display:block;width:100%;padding:15px;border:0;border-radius:11px;cursor:pointer;
+  font-family:'Public Sans',sans-serif;font-size:.98rem;font-weight:700;letter-spacing:-.01em;
+  transition:transform .12s var(--ease),filter .18s var(--ease);
+}
+.btn:active{transform:scale(.978)}
+.btn:focus-visible{outline:2.5px solid var(--brass);outline-offset:3px}
+.btn-ink{background:var(--ink);color:var(--paper)}
+.btn-ink:hover{filter:brightness(1.18)}
+.btn-quiet{background:transparent;color:var(--ink);border:1.5px solid var(--rule)}
+.btn-quiet:hover{border-color:var(--ink)}
+.btn-strike{background:transparent;color:var(--strike);border:1.5px solid #E7C4C2}
+.btn-brass{background:var(--brass);color:#2B1F06}
+.btn-row{display:flex;gap:9px;margin-top:14px}
+.btn-row .btn{margin:0}
+.btn-sm{padding:10px 14px;font-size:.84rem;width:auto;border-radius:9px}
+.mt{margin-top:16px}
+
+/* ============ TEMPLATE PICKER ============ */
+.tpl-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:4px}
+.tpl{
+  position:relative;text-align:left;padding:13px 12px 12px;border-radius:10px;cursor:pointer;
+  border:1.5px solid var(--paper-edge);background:#FDFAF0;
+  transition:border-color .16s var(--ease),background .16s var(--ease),transform .12s var(--ease);
+  font-family:'Public Sans',sans-serif;
+}
+.tpl:hover{border-color:var(--rule)}
+.tpl:active{transform:scale(.98)}
+.tpl[aria-pressed="true"]{border-color:var(--ink);background:#F3EEDD;box-shadow:inset 0 0 0 1px var(--ink)}
+.tpl-name{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:1rem;letter-spacing:-.02em}
+.tpl-meta{font-family:'DM Mono',monospace;font-size:.65rem;color:var(--pencil);margin-top:4px;letter-spacing:.03em}
+.tpl.locked{opacity:.62}
+.lock-pip{
+  position:absolute;top:9px;right:9px;font-family:'DM Mono',monospace;
+  font-size:.55rem;letter-spacing:.12em;color:var(--brass);
+  border:1px solid var(--brass);border-radius:4px;padding:1px 4px;
+}
+
+/* ============ PLAYER CHIPS ============ */
+.roster{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}
+.chip{
+  display:inline-flex;align-items:center;gap:7px;padding:7px 11px 7px 8px;
+  border-radius:999px;border:1.5px solid var(--paper-edge);background:#FDFAF0;
+  font-size:.87rem;font-weight:600;cursor:pointer;color:var(--ink);
+  font-family:'Public Sans',sans-serif;
+  transition:border-color .16s var(--ease),background .16s var(--ease),transform .12s var(--ease);
+}
+.chip:active{transform:scale(.96)}
+.chip[aria-pressed="true"]{border-color:var(--ink);background:#EFE9D7}
+.dot{width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font-size:.62rem;font-weight:800;color:#fff;flex-shrink:0}
+.chip .x{color:var(--pencil);font-size:.95rem;line-height:1;padding-left:2px}
+
+.add-row{display:flex;gap:8px;align-items:flex-end;margin-top:14px}
+.add-row .input{flex:1}
+
+/* ============ SCORESHEET GRID ============ */
+.grid-wrap{position:relative;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.grid{border-collapse:collapse;width:100%;min-width:100%}
+.grid th,.grid td{padding:0;text-align:center;position:relative}
+
+.grid thead th{
+  position:sticky;top:0;z-index:2;background:var(--paper);
+  border-bottom:2px solid var(--ink);padding:9px 4px 8px;vertical-align:bottom;
+}
+.grid thead th.gut{width:var(--gutter);min-width:var(--gutter);left:0;z-index:4}
+.hd{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:var(--col)}
+.hd-name{
+  font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:.83rem;
+  letter-spacing:-.015em;max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.hd-sub{font-family:'DM Mono',monospace;font-size:.56rem;color:var(--pencil);letter-spacing:.08em;text-transform:uppercase}
+
+.grid tbody td{height:var(--row);border-bottom:1px solid var(--rule)}
+.grid tbody tr:last-child td{border-bottom:1px solid var(--rule)}
+.gutcell{
+  width:var(--gutter);min-width:var(--gutter);
+  position:sticky;left:0;z-index:1;background:var(--paper);
+  border-right:1.5px solid var(--margin);
+  font-family:'DM Mono',monospace;font-size:.7rem;color:var(--margin);
+}
+.grid thead th.gut{border-right:1.5px solid var(--margin);position:sticky;left:0}
+
+.cell{
+  width:100%;height:var(--row);border:0;background:transparent;cursor:pointer;
+  font-family:'DM Mono',monospace;font-size:1.05rem;font-weight:500;color:var(--ink);
+  transition:background .14s var(--ease);
+}
+.cell:hover{background:rgba(22,48,92,.05)}
+.cell:focus-visible{outline:2px solid var(--brass);outline-offset:-3px}
+.cell.empty{color:#CFC4AE}
+.cell.neg{color:var(--strike)}
+.cell.active{background:rgba(184,137,43,.2);box-shadow:inset 0 0 0 2px var(--brass)}
+
+/* totals: the double underline you'd draw with a pen */
+.grid tfoot td{
+  padding-top:11px;padding-bottom:12px;
+  border-top:2px solid var(--ink);
+}
+.total{
+  font-family:'DM Mono',monospace;font-size:1.42rem;font-weight:500;line-height:1;
+  display:inline-block;padding-bottom:3px;
+}
+.total.lead{border-bottom:3px double var(--ink);font-weight:500}
+.total.neg{color:var(--strike)}
+.tfoot-gut{
+  position:sticky;left:0;background:var(--paper);border-right:1.5px solid var(--margin);
+  font-family:'DM Mono',monospace;font-size:.56rem;letter-spacing:.12em;color:var(--pencil);
+  text-transform:uppercase;
+}
+
+/* progress toward target, printed under the totals */
+.target-bar{display:flex;align-items:center;gap:9px;padding:12px 20px 0}
+.target-track{flex:1;height:3px;background:var(--paper-shade);border-radius:2px;overflow:hidden}
+.target-fill{height:100%;background:var(--brass);border-radius:2px;transition:width .45s var(--ease)}
+.target-txt{font-family:'DM Mono',monospace;font-size:.62rem;color:var(--pencil);letter-spacing:.09em;white-space:nowrap}
+
+/* ============ RULES PANEL ============ */
+.rules{border-top:1px dashed var(--paper-edge);margin-top:16px;padding-top:14px}
+.rules summary{
+  cursor:pointer;list-style:none;font-family:'DM Mono',monospace;
+  font-size:.66rem;text-transform:uppercase;letter-spacing:.16em;color:var(--margin);
+  display:flex;align-items:center;gap:7px;
+}
+.rules summary::-webkit-details-marker{display:none}
+.rules summary::after{content:'+';margin-left:auto;font-size:.95rem;color:var(--pencil)}
+.rules[open] summary::after{content:'−'}
+.rules-body{padding-top:12px}
+.rule-line{
+  display:flex;justify-content:space-between;gap:14px;padding:6px 0;
+  border-bottom:1px solid var(--paper-shade);font-size:.84rem;
+}
+.rule-line span:last-child{font-family:'DM Mono',monospace;font-size:.8rem;color:var(--ink-soft);text-align:right;flex-shrink:0}
+.rule-note{font-size:.78rem;color:var(--pencil);line-height:1.5;margin-top:11px;font-style:italic}
+
+/* ============ KEYPAD SHEET ============ */
+.scrim{
+  position:fixed;inset:0;z-index:40;background:rgba(6,26,18,.6);
+  backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:opacity .24s var(--ease);
+}
+.scrim.up{opacity:1;pointer-events:auto}
+
+.keypad{
+  position:fixed;left:0;right:0;bottom:0;z-index:50;
+  background:var(--paper);border-radius:16px 16px 0 0;
+  padding:16px 14px calc(env(safe-area-inset-bottom) + 16px);
+  transform:translateY(102%);transition:transform .3s var(--ease);
+  box-shadow:0 -14px 40px rgba(0,0,0,.4);
+  max-width:560px;margin:0 auto;
+}
+.keypad.up{transform:translateY(0)}
+.kp-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.kp-who{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:1.06rem;letter-spacing:-.02em}
+.kp-round{font-family:'DM Mono',monospace;font-size:.62rem;color:var(--pencil);letter-spacing:.12em;text-transform:uppercase}
+.kp-read{
+  margin-left:auto;font-family:'DM Mono',monospace;font-size:1.9rem;font-weight:500;
+  min-width:76px;text-align:right;line-height:1;
+}
+.kp-read.neg{color:var(--strike)}
+
+.kp-quick{display:flex;gap:6px;overflow-x:auto;padding-bottom:11px;scrollbar-width:none}
+.kp-quick::-webkit-scrollbar{display:none}
+.qc{
+  flex-shrink:0;padding:7px 13px;border-radius:999px;border:1.5px solid var(--paper-edge);
+  background:#FDFAF0;font-family:'DM Mono',monospace;font-size:.82rem;color:var(--ink);cursor:pointer;
+  transition:background .14s var(--ease);
+}
+.qc:hover{background:#F1EBD9}
+.qc:active{background:var(--ink);color:var(--paper)}
+
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.key{
+  padding:15px 0;border-radius:10px;border:1.5px solid var(--paper-edge);background:#FDFAF0;
+  font-family:'DM Mono',monospace;font-size:1.24rem;color:var(--ink);cursor:pointer;
+  transition:background .1s var(--ease),transform .09s var(--ease);
+}
+.key:active{background:var(--ink);color:var(--paper);transform:scale(.95)}
+.key.fn{font-family:'Public Sans',sans-serif;font-size:.86rem;font-weight:700;background:#F1EBD9}
+.key.go{background:var(--ink);color:var(--paper);font-family:'Public Sans',sans-serif;font-size:.9rem;font-weight:700;border-color:var(--ink);grid-row:span 2;display:grid;place-items:center}
+.key.go:active{filter:brightness(1.3)}
+
+/* ============ WINNER STAMP ============ */
+.stamp-wrap{
+  position:fixed;inset:0;z-index:60;display:none;place-items:center;padding:24px;
+  background:rgba(6,26,18,.72);backdrop-filter:blur(3px);
+}
+.stamp-wrap.up{display:grid}
+.stamp-card{
+  background:var(--paper);border-radius:6px;padding:34px 26px 26px;width:100%;max-width:340px;
+  text-align:center;box-shadow:var(--shadow-sheet);position:relative;overflow:hidden;
+  animation:layDown .38s var(--ease) both;
+}
+.stamp{
+  display:inline-block;border:3.5px solid var(--strike);border-radius:6px;
+  padding:7px 17px;color:var(--strike);
+  font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:1.02rem;
+  letter-spacing:.19em;text-transform:uppercase;opacity:.88;
+  transform:rotate(-8deg);
+  animation:stampIn .5s cubic-bezier(.2,1.5,.4,1) .12s both;
+}
+.stamp-name{
+  font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:1.85rem;
+  letter-spacing:-.03em;margin-top:22px;line-height:1.1;
+}
+.stamp-score{font-family:'DM Mono',monospace;font-size:.92rem;color:var(--pencil);margin-top:7px}
+.stamp-list{margin-top:18px;border-top:1px solid var(--paper-shade);padding-top:12px}
+.stamp-line{display:flex;justify-content:space-between;padding:4px 0;font-size:.86rem}
+.stamp-line span:last-child{font-family:'DM Mono',monospace;color:var(--ink-soft)}
+
+/* ============ STATS ============ */
+.stat-row{
+  display:flex;align-items:center;gap:11px;padding:11px 0;
+  border-bottom:1px solid var(--paper-shade);
+}
+.stat-row:last-child{border-bottom:0}
+.stat-name{font-weight:700;font-size:.94rem;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stat-num{font-family:'DM Mono',monospace;font-size:.82rem;color:var(--pencil);text-align:right;flex-shrink:0}
+.stat-pct{font-family:'DM Mono',monospace;font-size:1.06rem;font-weight:500;width:56px;text-align:right;flex-shrink:0}
+.bar{height:4px;background:var(--paper-shade);border-radius:2px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--ink);border-radius:2px;transition:width .5s var(--ease)}
+
+/* ============ HISTORY ============ */
+.hist{
+  padding:13px 0;border-bottom:1px solid var(--paper-shade);cursor:pointer;
+  display:flex;align-items:center;gap:12px;
+}
+.hist:last-child{border-bottom:0}
+.hist-main{flex:1;min-width:0}
+.hist-title{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:.98rem;letter-spacing:-.02em}
+.hist-sub{font-size:.78rem;color:var(--pencil);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hist-when{font-family:'DM Mono',monospace;font-size:.6rem;color:var(--pencil);letter-spacing:.08em;text-align:right;flex-shrink:0}
+
+.empty-note{
+  text-align:center;padding:26px 14px;color:var(--pencil);font-size:.88rem;line-height:1.6;
+}
+
+/* ============ TOAST ============ */
+.toast{
+  position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);
+  transform:translate(-50%,140%);z-index:70;
+  background:var(--ink);color:var(--paper);padding:11px 19px;border-radius:999px;
+  font-size:.86rem;font-weight:600;box-shadow:0 10px 28px rgba(0,0,0,.4);
+  transition:transform .3s var(--ease);white-space:nowrap;max-width:90vw;
+}
+.toast.up{transform:translate(-50%,0)}
+
+/* ============ TAB BAR ============ */
+.tabs{
+  position:fixed;left:0;right:0;bottom:0;z-index:30;
+  display:flex;justify-content:center;gap:4px;
+  padding:7px 10px calc(env(safe-area-inset-bottom) + 7px);
+  background:rgba(15,58,41,.94);backdrop-filter:blur(14px);
+  border-top:1px solid rgba(250,245,230,.12);
+}
+.tab{
+  flex:1;max-width:110px;padding:8px 4px 6px;border:0;background:transparent;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:3px;border-radius:9px;
+  font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:.11em;text-transform:uppercase;
+  color:rgba(250,245,230,.5);transition:color .16s var(--ease);
+}
+.tab .ti{font-size:1.05rem;line-height:1}
+.tab[aria-selected="true"]{color:var(--paper)}
+.tab[aria-selected="true"] .ti{filter:drop-shadow(0 0 7px rgba(184,137,43,.8))}
+
+.hidden{display:none !important}
+
+/* ============ MOTION ============ */
+@keyframes layDown{
+  from{opacity:0;transform:translateY(14px) rotate(-.5deg)}
+  to{opacity:1;transform:none}
+}
+@keyframes stampIn{
+  from{opacity:0;transform:rotate(-24deg) scale(2.1)}
+  to{opacity:.88;transform:rotate(-8deg) scale(1)}
+}
+@keyframes inkIn{
+  from{opacity:0;transform:translateY(-5px)}
+  to{opacity:1;transform:none}
+}
+.ink-in{animation:inkIn .22s var(--ease) both}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms !important;transition-duration:.001ms !important}
+}
+@media (max-width:380px){
+  :root{--col:70px;--gutter:38px}
+  .tpl-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <div class="masthead">
+    <div class="brand">Scorepad <span class="pip">&#9830;&#9827;&#9829;&#9824;</span></div>
+    <div class="spacer"></div>
+    <button class="icon-btn" id="btnBackup" title="Back up your data" aria-label="Back up your data">&#8681;</button>
+    <button class="icon-btn" id="btnPro" title="Pro" aria-label="Pro">&#9733;</button>
+  </div>
+
+  <!-- ================= PLAY TAB ================= -->
+  <section id="view-play">
+
+    <!-- Resume strip -->
+    <div class="sheet hidden" id="resumeSheet">
+      <div class="sheet-pad">
+        <div class="eyebrow">Unfinished</div>
+        <div class="sheet-title" id="resumeTitle">Game in progress</div>
+        <div class="sheet-sub" id="resumeSub"></div>
+        <div class="btn-row">
+          <button class="btn btn-ink" id="btnResume">Carry on</button>
+          <button class="btn btn-quiet" id="btnAbandon">Bin it</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ---- SETUP ---- -->
+    <div id="setup">
+      <div class="sheet">
+        <div class="sheet-pad">
+          <div class="eyebrow">Step one</div>
+          <div class="sheet-title">Pick a game</div>
+          <div class="sheet-sub">Templates come with the real scoring rules and a target already set.</div>
+          <div class="tpl-grid" id="tplGrid"></div>
+        </div>
+      </div>
+
+      <div class="sheet">
+        <div class="sheet-pad">
+          <div class="eyebrow">Step two</div>
+          <div class="sheet-title">Who's playing</div>
+          <div class="sheet-sub" id="rosterHint">Tap a name to add them to this game.</div>
+
+          <div class="field">
+            <span class="field-label">Your regulars</span>
+            <div class="roster" id="rosterAll"></div>
+            <div class="empty-note hidden" id="rosterEmpty">No players saved yet. Add the first one below.</div>
+          </div>
+
+          <div class="add-row">
+            <input class="input" id="newPlayerName" placeholder="Add a player" maxlength="18" autocomplete="off">
+            <button class="btn btn-quiet btn-sm" id="btnAddPlayer">Add</button>
+          </div>
+
+          <div class="field hidden" id="teamField">
+            <span class="field-label">Play as</span>
+            <div class="seg" role="group">
+              <button type="button" id="segSolo" aria-pressed="true">Individuals</button>
+              <button type="button" id="segTeams" aria-pressed="false">Two teams</button>
+            </div>
+            <div class="sheet-sub" id="teamHint" style="margin-top:9px"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sheet">
+        <div class="sheet-pad">
+          <div class="eyebrow">Step three</div>
+          <div class="sheet-title" id="optTitle">Settle the rules</div>
+
+          <div class="field">
+            <label class="field-label" for="gameTitle">Call this game</label>
+            <input class="input" id="gameTitle" placeholder="Sunday night 500" maxlength="34" autocomplete="off">
+          </div>
+
+          <div class="field">
+            <span class="field-label">Winner is</span>
+            <div class="seg" role="group">
+              <button type="button" id="segHigh" aria-pressed="true">Highest score</button>
+              <button type="button" id="segLow" aria-pressed="false">Lowest score</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="targetInput" id="targetLabel">Play to</label>
+            <input class="input" id="targetInput" type="number" inputmode="numeric" placeholder="Leave blank for no limit">
+          </div>
+
+          <div id="houseRules" class="field hidden">
+            <span class="field-label">House rules <span id="hrLock" style="color:var(--brass)"></span></span>
+            <input class="input" id="houseRulesInput" placeholder="e.g. stacking +2s allowed" maxlength="120" autocomplete="off">
+          </div>
+
+          <button class="btn btn-ink mt" id="btnStart">Start scoring</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ---- SCORESHEET ---- -->
+    <div id="board" class="hidden">
+      <div class="sheet">
+        <div class="sheet-pad" style="padding-bottom:14px">
+          <div style="display:flex;align-items:flex-start;gap:12px">
+            <div style="flex:1;min-width:0">
+              <div class="eyebrow" id="boardEyebrow">In play</div>
+              <div class="sheet-title" id="boardTitle">Game</div>
+              <div class="sheet-sub" id="boardSub"></div>
+            </div>
+            <button class="btn btn-quiet btn-sm" id="btnAddRound" style="flex-shrink:0">+ Round</button>
+          </div>
+        </div>
+
+        <div class="grid-wrap">
+          <table class="grid" id="grid">
+            <thead><tr id="gridHead"></tr></thead>
+            <tbody id="gridBody"></tbody>
+            <tfoot><tr id="gridFoot"></tr></tfoot>
+          </table>
+        </div>
+
+        <div class="target-bar hidden" id="targetBar">
+          <div class="target-track"><div class="target-fill" id="targetFill" style="width:0%"></div></div>
+          <div class="target-txt" id="targetTxt"></div>
+        </div>
+
+        <div class="sheet-pad" style="padding-top:16px">
+          <details class="rules hidden" id="rulesPanel" style="margin-top:0;border-top:0;padding-top:0">
+            <summary id="rulesSummary">How this one scores</summary>
+            <div class="rules-body" id="rulesBody"></div>
+          </details>
+
+          <div id="liveControls">
+            <div class="btn-row">
+              <button class="btn btn-quiet" id="btnUndoRound">Delete last round</button>
+              <button class="btn btn-ink" id="btnFinish">Finish game</button>
+            </div>
+            <button class="btn btn-strike mt" id="btnScrap">Scrap without saving</button>
+          </div>
+          <button class="btn btn-quiet hidden" id="btnCloseArchive">Back to history</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= STATS TAB ================= -->
+  <section id="view-stats" class="hidden">
+    <div class="sheet">
+      <div class="sheet-pad">
+        <div class="eyebrow">Ledger</div>
+        <div class="sheet-title">Who actually wins</div>
+        <div class="sheet-sub" id="statsSub">Across every finished game.</div>
+
+        <div class="field">
+          <span class="field-label">Filter by game</span>
+          <div class="roster" id="statsFilter"></div>
+        </div>
+
+        <div id="statsList" style="margin-top:6px"></div>
+      </div>
+    </div>
+
+    <div class="sheet hidden" id="h2hSheet">
+      <div class="sheet-pad">
+        <div class="eyebrow">Head to head</div>
+        <div class="sheet-title" id="h2hTitle">Rivalries</div>
+        <div id="h2hList" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= HISTORY TAB ================= -->
+  <section id="view-history" class="hidden">
+    <div class="sheet">
+      <div class="sheet-pad">
+        <div class="eyebrow">Archive</div>
+        <div class="sheet-title">Past games</div>
+        <div class="sheet-sub">Tap any game to see the full sheet.</div>
+        <div id="historyList" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ================= TAB BAR ================= -->
+<nav class="tabs" role="tablist">
+  <button class="tab" role="tab" aria-selected="true" data-view="play"><span class="ti">&#9998;</span>Play</button>
+  <button class="tab" role="tab" aria-selected="false" data-view="stats"><span class="ti">&#9878;</span>Stats</button>
+  <button class="tab" role="tab" aria-selected="false" data-view="history"><span class="ti">&#9776;</span>History</button>
+</nav>
+
+<!-- ================= KEYPAD ================= -->
+<div class="scrim" id="scrim"></div>
+<div class="keypad" id="keypad" role="dialog" aria-modal="true" aria-label="Enter score">
+  <div class="kp-head">
+    <div>
+      <div class="kp-who" id="kpWho">Player</div>
+      <div class="kp-round" id="kpRound">Round 1</div>
+    </div>
+    <div class="kp-read" id="kpRead">0</div>
+  </div>
+  <div class="kp-quick" id="kpQuick"></div>
+  <div class="keys">
+    <button class="key" data-k="7">7</button>
+    <button class="key" data-k="8">8</button>
+    <button class="key" data-k="9">9</button>
+    <button class="key go" data-k="next" id="kpNext">Next</button>
+    <button class="key" data-k="4">4</button>
+    <button class="key" data-k="5">5</button>
+    <button class="key" data-k="6">6</button>
+    <button class="key" data-k="1">1</button>
+    <button class="key" data-k="2">2</button>
+    <button class="key" data-k="3">3</button>
+    <button class="key fn" data-k="del">Del</button>
+    <button class="key fn" data-k="neg" id="kpNeg">+/&minus;</button>
+    <button class="key" data-k="0">0</button>
+    <button class="key fn" data-k="00">00</button>
+    <button class="key fn" data-k="close">Close</button>
+  </div>
+</div>
+
+<!-- ================= WINNER STAMP ================= -->
+<div class="stamp-wrap" id="stampWrap">
+  <div class="stamp-card">
+    <div class="stamp" id="stampLabel">Winner</div>
+    <div class="stamp-name" id="stampName"></div>
+    <div class="stamp-score" id="stampScore"></div>
+    <div class="stamp-list" id="stampList"></div>
+    <div class="btn-row">
+      <button class="btn btn-quiet" id="btnStampBack">Keep playing</button>
+      <button class="btn btn-ink" id="btnStampDone">Save it</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+
+/* =====================================================================
+   SCOREPAD — data model v2
+   Rounds are a grid. Players are persistent records with stable ids.
+   Scoring entities are either a player or a team, so team games and
+   solo games share one code path.
+===================================================================== */
+
+const STORE_KEY = 'scorepad.v2';
+const SCHEMA    = 2;
+
+const PALETTE = ['#16305C','#B4453F','#1B6E4E','#B8892B','#6A3E8E','#0E7490','#A8562B','#4B5563'];
+
+/* ---------- tiny helpers ---------- */
+const $  = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s)
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+  .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const buzz = p => { if (navigator.vibrate) { try { navigator.vibrate(p); } catch(e){} } };
+const initials = n => String(n||'?').trim().slice(0,1).toUpperCase();
+
+let toastTimer;
+function toast(msg){
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('up');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('up'), 2300);
+}
+
+/* =====================================================================
+   TEMPLATES
+   mode:      'high' | 'low'  — who wins on totals
+   threshold: score that ends the game (null = play until you say stop)
+   endRule:   'first-to'   → first entity to reach threshold wins
+              'triggers-end' → anyone reaching it ends the game, mode decides
+   bustAt:    optional floor. Drop to it or below and you are out.
+===================================================================== */
+const TEMPLATES = {
+  scopa: {
+    id:'scopa', name:'Scopa', region:'Italian',
+    mode:'high', threshold:11, endRule:'first-to',
+    allowNegative:false, teams:'optional', players:[2,6],
+    quick:[1,2,3,4,5,6,7],
+    title:'Scopa',
+    scoring:[
+      ['Most cards','1'],
+      ['Most coins (denari)','1'],
+      ['Settebello, the seven of coins','1'],
+      ['Primiera','1'],
+      ['Each scopa swept','1']
+    ],
+    note:'Enter the whole hand as one number per side. Play to 11, or set 21 for a longer night.'
+  },
+  skyjo: {
+    id:'skyjo', name:'SkyJo', region:'Card game',
+    mode:'low', threshold:100, endRule:'triggers-end',
+    allowNegative:true, teams:'no', players:[2,8],
+    quick:[-2,0,5,10,15,20,25,30],
+    title:'SkyJo',
+    scoring:[
+      ['Card values','&minus;2 to 12'],
+      ['Column of three matching','Removed, scores 0'],
+      ['Closer who is not lowest','Round score doubled']
+    ],
+    note:'The round where somebody passes 100 is the last one. Lowest total on the sheet wins, so negatives are your friend.'
+  },
+  uno: {
+    id:'uno', name:'Uno', region:'Card game',
+    mode:'high', threshold:500, endRule:'first-to',
+    allowNegative:false, teams:'no', players:[2,10],
+    quick:[10,20,25,50,100],
+    title:'Uno',
+    scoring:[
+      ['Number cards','Face value'],
+      ['Skip, Reverse, Draw Two','20 each'],
+      ['Wild, Wild Draw Four','50 each']
+    ],
+    note:'Whoever goes out takes the value of everyone else\u2019s remaining cards. First to 500 takes the game. If your house plays it the other way round, where you collect your own leftovers and first to 500 loses, switch the winner to lowest score.'
+  },
+  flip7: {
+    id:'flip7', name:'Flip 7', region:'Push your luck',
+    mode:'high', threshold:200, endRule:'first-to',
+    allowNegative:false, teams:'no', players:[3,18],
+    quick:[0,5,10,15,20,25,30,40],
+    title:'Flip 7',
+    scoring:[
+      ['Number cards','Face value'],
+      ['Modifiers','+2, +4, +6, +8, +10'],
+      ['x2 modifier','Doubles the number total'],
+      ['Seven unique numbers','+15 bonus']
+    ],
+    note:'Bust and you score nothing for the round. Enter the round total after modifiers and any Flip 7 bonus. First to 200 wins.'
+  },
+  fivehundred: {
+    id:'fivehundred', name:'500', region:'Australian',
+    mode:'high', threshold:500, endRule:'first-to', bustAt:-500,
+    allowNegative:true, teams:'required', players:[4,4],
+    quick:[40,60,80,100,120,140,160,180,200,220,250,500],
+    title:'500',
+    scoring:[
+      ['Six tricks','Spades 40 &middot; Clubs 60 &middot; Diamonds 80 &middot; Hearts 100 &middot; No trumps 120'],
+      ['Each level above six','Add 100'],
+      ['Misère','250'],
+      ['Open misère','500'],
+      ['Defenders','10 per trick taken'],
+      ['Bid not made','Lose the bid value']
+    ],
+    note:'Score by partnership, not by player. First side to 500 wins. Drop to minus 500 and you are out, so a failed open misère can end the night.'
+  },
+  rummy: {
+    id:'rummy', name:'Rummy', region:'Card game',
+    mode:'high', threshold:500, endRule:'first-to',
+    allowNegative:true, teams:'no', players:[2,8],
+    quick:[5,10,15,20,25,50],
+    title:'Rummy',
+    scoring:[
+      ['Number cards','Face value'],
+      ['Court cards','10 each'],
+      ['Aces','1 low, or 15 high'],
+      ['Jokers','15 each']
+    ],
+    note:'Set up for 500 Rummy, where you score what you meld and lose what is left in your hand. For basic rummy where losers count their leftovers, switch the winner to lowest score and set a target of 100.'
+  },
+  euchre: {
+    id:'euchre', name:'Euchre', region:'Trick taking',
+    mode:'high', threshold:10, endRule:'first-to',
+    allowNegative:false, teams:'required', players:[4,4],
+    quick:[1,2,4],
+    title:'Euchre',
+    scoring:[
+      ['Makers take three or four tricks','1'],
+      ['Makers take all five, a march','2'],
+      ['Alone and take all five','4'],
+      ['Alone and take three or four','1'],
+      ['Makers euchred','2 to the defenders']
+    ],
+    note:'Score by partnership. First side to 10 wins. Some tables play to 11 with a hard cap, so set the target to suit your house.'
+  }
+};
+const TPL_ORDER = ['scopa','skyjo','uno','flip7','fivehundred','rummy','euchre'];
+const FREE_TEMPLATES = ['uno','rummy'];
+
+/* =====================================================================
+   STORE
+===================================================================== */
+let S = null;
+
+function blankStore(){
+  return { schema:SCHEMA, players:{}, games:[], active:null, pro:false, filter:'all' };
+}
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw){
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.schema === SCHEMA) return parsed;
+    }
+  } catch(e){ /* fall through to a clean store */ }
+  return migrateFromV1();
+}
+
+function migrateFromV1(){
+  const fresh = blankStore();
+  try{
+    const oldNames = JSON.parse(localStorage.getItem('cardScorer_lastPlayers') || '[]');
+    if (Array.isArray(oldNames)) oldNames.filter(Boolean).forEach(n => addPlayer(n, fresh));
+  } catch(e){}
+  try{
+    const oldSave = JSON.parse(localStorage.getItem('cardScorer_savedGame') || 'null');
+    if (oldSave && Array.isArray(oldSave.players)){
+      oldSave.players.forEach(p => { if (p && p.name) addPlayer(p.name, fresh); });
+    }
+  } catch(e){}
+  return fresh;
+}
+
+function save(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
+  catch(e){ toast('Storage is full. Back up and clear some old games.'); }
+}
+
+/* ---------- player registry ---------- */
+function addPlayer(name, store){
+  const st = store || S;
+  const clean = String(name||'').trim().slice(0,18);
+  if (!clean) return null;
+  const dup = Object.values(st.players).find(p => p.name.toLowerCase() === clean.toLowerCase());
+  if (dup) return dup.id;
+  const id = uid();
+  const n  = Object.keys(st.players).length;
+  st.players[id] = { id, name:clean, colour:PALETTE[n % PALETTE.length], createdAt:Date.now() };
+  return id;
+}
+const playerName = id => (S.players[id] && S.players[id].name) || 'Unknown';
+const playerColour = id => (S.players[id] && S.players[id].colour) || PALETTE[0];
+const rosterSorted = () => Object.values(S.players).sort((a,b) => a.name.localeCompare(b.name));
+
+/* =====================================================================
+   SETUP STATE
+===================================================================== */
+let setup = { templateId:null, playerIds:[], teams:false, mode:'high', threshold:null, houseRules:'' };
+
+const isPro = () => !!S.pro;
+const tplLocked = id => !isPro() && FREE_TEMPLATES.indexOf(id) === -1;
+
+function renderTemplates(){
+  const g = $('tplGrid');
+  let html = '<button type="button" class="tpl" data-tpl="custom" aria-pressed="' + (setup.templateId === null) + '">' +
+             '<div class="tpl-name">Anything else</div><div class="tpl-meta">Set your own rules</div></button>';
+  TPL_ORDER.forEach(id => {
+    const t = TEMPLATES[id];
+    const locked = tplLocked(id);
+    html += '<button type="button" class="tpl' + (locked ? ' locked' : '') + '" data-tpl="' + id + '"' +
+            ' aria-pressed="' + (setup.templateId === id) + '">' +
+            (locked ? '<span class="lock-pip">Pro</span>' : '') +
+            '<div class="tpl-name">' + esc(t.name) + '</div>' +
+            '<div class="tpl-meta">' + esc(t.region) + ' &middot; to ' + t.threshold + '</div></button>';
+  });
+  g.innerHTML = html;
+  g.querySelectorAll('.tpl').forEach(b => b.addEventListener('click', () => pickTemplate(b.dataset.tpl)));
+}
+
+function pickTemplate(id){
+  if (id === 'custom'){
+    setup.templateId = null;
+    setup.mode = 'high'; setup.threshold = null;
+    $('gameTitle').value = '';
+  } else {
+    if (tplLocked(id)){
+      toast(TEMPLATES[id].name + ' is part of Pro. Tap the star to preview it.');
+      return;
+    }
+    const t = TEMPLATES[id];
+    setup.templateId = id;
+    setup.mode = t.mode;
+    setup.threshold = t.threshold;
+    $('gameTitle').value = t.title;
+    if (t.teams === 'required') setup.teams = true;
+    if (t.teams === 'no') setup.teams = false;
+  }
+  syncSetupUI();
+  renderTemplates();
+}
+
+function syncSetupUI(){
+  const t = setup.templateId ? TEMPLATES[setup.templateId] : null;
+
+  $('segHigh').setAttribute('aria-pressed', String(setup.mode === 'high'));
+  $('segLow').setAttribute('aria-pressed',  String(setup.mode === 'low'));
+  $('targetInput').value = setup.threshold == null ? '' : setup.threshold;
+  $('targetLabel').textContent = setup.mode === 'low' ? 'Game ends when anyone reaches' : 'Play to';
+
+  const teamField = $('teamField');
+  if (t && t.teams !== 'no'){
+    teamField.classList.remove('hidden');
+    $('segSolo').setAttribute('aria-pressed', String(!setup.teams));
+    $('segTeams').setAttribute('aria-pressed', String(setup.teams));
+    $('segSolo').disabled  = (t.teams === 'required');
+    $('teamHint').textContent = t.teams === 'required'
+      ? t.name + ' is scored by partnership. Pick four players and they pair up in the order you tap them: first and third against second and fourth.'
+      : 'Teams pair up in the order you tap them.';
+  } else {
+    teamField.classList.add('hidden');
+    setup.teams = false;
+  }
+
+  const hr = $('houseRules');
+  hr.classList.remove('hidden');
+  $('hrLock').textContent = isPro() ? '' : '(Pro)';
+  $('houseRulesInput').disabled = !isPro();
+  $('houseRulesInput').placeholder = isPro() ? 'e.g. stacking +2s allowed' : 'Unlock Pro to save house rules';
+
+  $('optTitle').textContent = t ? ('Settle the rules for ' + t.name) : 'Settle the rules';
+}
+
+function renderRoster(){
+  const list = rosterSorted();
+  $('rosterEmpty').classList.toggle('hidden', list.length > 0);
+  $('rosterAll').innerHTML = list.map(p => {
+    const on = setup.playerIds.indexOf(p.id) !== -1;
+    const seat = on ? (setup.playerIds.indexOf(p.id) + 1) : '';
+    return '<button type="button" class="chip" data-pid="' + p.id + '" aria-pressed="' + on + '">' +
+           '<span class="dot" style="background:' + p.colour + '">' + (on ? seat : esc(initials(p.name))) + '</span>' +
+           esc(p.name) +
+           '<span class="x" data-del="' + p.id + '" role="button" aria-label="Remove ' + esc(p.name) + '">&times;</span>' +
+           '</button>';
+  }).join('');
+
+  $('rosterAll').querySelectorAll('.chip').forEach(c => {
+    c.addEventListener('click', ev => {
+      if (ev.target.dataset.del){ ev.stopPropagation(); removePlayer(ev.target.dataset.del); return; }
+      togglePlayer(c.dataset.pid);
+    });
+  });
+
+  const n = setup.playerIds.length;
+  $('rosterHint').textContent = n === 0
+    ? 'Tap a name to add them to this game.'
+    : n + (n === 1 ? ' player picked. Tap again to drop them.' : ' players picked, seated in tap order.');
+}
+
+function togglePlayer(pid){
+  const i = setup.playerIds.indexOf(pid);
+  if (i === -1) setup.playerIds.push(pid); else setup.playerIds.splice(i,1);
+  buzz(12);
+  renderRoster();
+}
+
+function removePlayer(pid){
+  const inUse = S.games.some(g => g.entities.some(e => e.memberIds.indexOf(pid) !== -1));
+  if (inUse && !confirm(playerName(pid) + ' appears in saved games. Removing them clears their stats. Carry on?')) return;
+  delete S.players[pid];
+  const i = setup.playerIds.indexOf(pid);
+  if (i !== -1) setup.playerIds.splice(i,1);
+  save(); renderRoster(); renderStats();
+}
+
+/* =====================================================================
+   GAME LIFECYCLE
+===================================================================== */
+let game = null;
+
+function buildEntities(){
+  const ids = setup.playerIds.slice();
+  if (!setup.teams){
+    return ids.map(pid => ({
+      id:'e_'+pid, kind:'player', name:playerName(pid),
+      memberIds:[pid], colour:playerColour(pid)
+    }));
+  }
+  const a = ids.filter((_,i) => i % 2 === 0);
+  const b = ids.filter((_,i) => i % 2 === 1);
+  return [
+    { id:'t_a', kind:'team', name:a.map(playerName).join(' & ') || 'Team 1', memberIds:a, colour:PALETTE[0] },
+    { id:'t_b', kind:'team', name:b.map(playerName).join(' & ') || 'Team 2', memberIds:b, colour:PALETTE[1] }
+  ];
+}
+
+function startGame(){
+  const t = setup.templateId ? TEMPLATES[setup.templateId] : null;
+
+  if (setup.playerIds.length < 2){ toast('Pick at least two players.'); return; }
+  if (setup.teams && setup.playerIds.length % 2 !== 0){ toast('Team games need an even number of players.'); return; }
+  if (t && (setup.playerIds.length < t.players[0] || setup.playerIds.length > t.players[1])){
+    toast(t.name + ' wants ' + (t.players[0] === t.players[1] ? t.players[0] : t.players[0] + ' to ' + t.players[1]) + ' players.');
+    return;
+  }
+
+  const raw = $('targetInput').value.trim();
+  const threshold = raw === '' ? null : parseInt(raw, 10);
+
+  game = {
+    id: uid(),
+    templateId: setup.templateId,
+    title: ($('gameTitle').value.trim() || (t ? t.name : 'Card game')).slice(0,34),
+    mode: setup.mode,
+    threshold: (threshold != null && !isNaN(threshold)) ? threshold : null,
+    endRule: t ? t.endRule : (setup.mode === 'low' ? 'triggers-end' : 'first-to'),
+    bustAt: t && t.bustAt != null ? t.bustAt : null,
+    allowNegative: t ? t.allowNegative : true,
+    houseRules: isPro() ? $('houseRulesInput').value.trim().slice(0,120) : '',
+    entities: buildEntities(),
+    rounds: [],
+    status: 'active',
+    winnerIds: [],
+    startedAt: Date.now(),
+    endedAt: null
+  };
+
+  S.active = game;
+  save();
+  showBoard();
+  addRound();
+}
+
+function showBoard(){
+  $('setup').classList.add('hidden');
+  $('resumeSheet').classList.add('hidden');
+  $('board').classList.remove('hidden');
+
+  const t = game.templateId ? TEMPLATES[game.templateId] : null;
+  $('boardTitle').textContent = game.title;
+  const archived = game.status === 'complete' && S.games.some(g => g.id === game.id);
+  $('boardEyebrow').textContent = archived ? 'Archived' : (game.status === 'complete' ? 'Finished' : 'In play');
+  $('liveControls').classList.toggle('hidden', archived);
+  $('btnCloseArchive').classList.toggle('hidden', !archived);
+  $('btnAddRound').classList.toggle('hidden', archived);
+
+  const bits = [];
+  bits.push(game.mode === 'high' ? 'Highest wins' : 'Lowest wins');
+  if (game.threshold != null) bits.push(game.mode === 'low' ? 'ends at ' + game.threshold : 'to ' + game.threshold);
+  if (game.bustAt != null) bits.push('out at ' + game.bustAt);
+  if (game.houseRules) bits.push('House: ' + game.houseRules);
+  $('boardSub').textContent = bits.join(' \u00b7 ');
+
+  const panel = $('rulesPanel');
+  if (t){
+    panel.classList.remove('hidden');
+    $('rulesSummary').textContent = 'How ' + t.name + ' scores';
+    $('rulesBody').innerHTML =
+      t.scoring.map(r => '<div class="rule-line"><span>' + r[0] + '</span><span>' + r[1] + '</span></div>').join('') +
+      '<div class="rule-note">' + t.note + '</div>';
+  } else {
+    panel.classList.add('hidden');
+  }
+  renderGrid();
+}
+
+function addRound(){
+  if (game.status === 'complete'){ toast('This game is finished. Start a new one.'); return; }
+  const scores = {};
+  game.entities.forEach(e => { scores[e.id] = null; });
+  game.rounds.push({ id:uid(), scores, at:Date.now() });
+  save();
+  renderGrid();
+  openKeypad(game.rounds.length - 1, 0);
+}
+
+function deleteLastRound(){
+  if (!game.rounds.length){ toast('Nothing to delete yet.'); return; }
+  if (!confirm('Delete round ' + game.rounds.length + '?')) return;
+  game.rounds.pop();
+  game.status = 'active';
+  game.winnerIds = [];
+  save(); renderGrid();
+  toast('Round deleted.');
+}
+
+/* ---------- totals ---------- */
+function total(entityId){
+  return game.rounds.reduce((sum,r) => sum + (r.scores[entityId] || 0), 0);
+}
+function roundComplete(r){
+  return game.entities.every(e => r.scores[e.id] !== null && r.scores[e.id] !== undefined);
+}
+function leaders(){
+  const totals = game.entities.map(e => ({ e, v:total(e.id) }));
+  const best = game.mode === 'high'
+    ? Math.max.apply(null, totals.map(x => x.v))
+    : Math.min.apply(null, totals.map(x => x.v));
+  return { best, ids: totals.filter(x => x.v === best).map(x => x.e.id) };
+}
+
+/* =====================================================================
+   GRID
+===================================================================== */
+function renderGrid(){
+  const ents = game.entities;
+  const lead = leaders();
+  const anyScore = game.rounds.some(r => Object.values(r.scores).some(v => v !== null));
+
+  $('gridHead').innerHTML =
+    '<th class="gut" scope="col"><span class="hd-sub">Rd</span></th>' +
+    ents.map(e =>
+      '<th scope="col"><div class="hd">' +
+      '<span class="dot" style="background:' + e.colour + '">' + esc(initials(e.name)) + '</span>' +
+      '<span class="hd-name" title="' + esc(e.name) + '">' + esc(e.name) + '</span>' +
+      (e.kind === 'team' ? '<span class="hd-sub">Team</span>' : '') +
+      '</div></th>'
+    ).join('');
+
+  $('gridBody').innerHTML = game.rounds.map((r,ri) =>
+    '<tr><td class="gutcell">' + (ri+1) + '</td>' +
+    ents.map(e => {
+      const v = r.scores[e.id];
+      const cls = v === null || v === undefined ? 'cell empty' : (v < 0 ? 'cell neg' : 'cell');
+      const txt = v === null || v === undefined ? '&middot;' : v;
+      return '<td><button class="' + cls + '" data-r="' + ri + '" data-e="' + e.id + '"' +
+             ' aria-label="Round ' + (ri+1) + ', ' + esc(e.name) + '">' + txt + '</button></td>';
+    }).join('') + '</tr>'
+  ).join('');
+
+  $('gridFoot').innerHTML =
+    '<td class="tfoot-gut">Total</td>' +
+    ents.map(e => {
+      const v = total(e.id);
+      const isLead = anyScore && lead.ids.indexOf(e.id) !== -1;
+      return '<td><span class="total' + (isLead ? ' lead' : '') + (v < 0 ? ' neg' : '') + '">' + v + '</span></td>';
+    }).join('');
+
+  $('gridBody').querySelectorAll('.cell').forEach(c => {
+    c.addEventListener('click', () => {
+      const ri = parseInt(c.dataset.r, 10);
+      const ei = game.entities.findIndex(e => e.id === c.dataset.e);
+      openKeypad(ri, ei);
+    });
+  });
+
+  renderTargetBar(lead);
+}
+
+function renderTargetBar(lead){
+  const bar = $('targetBar');
+  if (game.threshold == null){ bar.classList.add('hidden'); return; }
+  bar.classList.remove('hidden');
+  const totals = game.entities.map(e => total(e.id));
+  const furthest = Math.max.apply(null, totals);
+  const pct = Math.max(0, Math.min(100, (furthest / game.threshold) * 100));
+  $('targetFill').style.width = pct + '%';
+  const remaining = game.threshold - furthest;
+  $('targetTxt').textContent = game.status === 'complete'
+    ? 'Final'
+    : (remaining > 0 ? remaining + ' to go' : 'Target reached');
+}
+
+/* =====================================================================
+   KEYPAD
+===================================================================== */
+let kp = { round:null, entIdx:0, buffer:'', neg:false, open:false };
+
+function openKeypad(roundIdx, entIdx){
+  if (game.status === 'complete'){ toast('Finished game. Delete the last round to reopen it.'); return; }
+  kp.round = roundIdx; kp.entIdx = entIdx;
+  const existing = game.rounds[roundIdx].scores[game.entities[entIdx].id];
+  kp.buffer = (existing === null || existing === undefined) ? '' : String(Math.abs(existing));
+  kp.neg = existing < 0;
+  kp.open = true;
+
+  const t = game.templateId ? TEMPLATES[game.templateId] : null;
+  $('kpQuick').innerHTML = (t ? t.quick : [1,5,10,25,50,100])
+    .map(q => '<button type="button" class="qc" data-q="' + q + '">' + (q > 0 ? '+' : '') + q + '</button>').join('');
+  $('kpQuick').querySelectorAll('.qc').forEach(b => b.addEventListener('click', () => {
+    const q = parseInt(b.dataset.q, 10);
+    kp.neg = q < 0; kp.buffer = String(Math.abs(q));
+    buzz(10); paintKeypad();
+  }));
+
+  $('kpNeg').style.display = game.allowNegative ? '' : 'none';
+  $('scrim').classList.add('up');
+  $('keypad').classList.add('up');
+  paintKeypad();
+  highlightCell();
+}
+
+function paintKeypad(){
+  const e = game.entities[kp.entIdx];
+  $('kpWho').textContent = e.name;
+  $('kpRound').textContent = 'Round ' + (kp.round + 1) + ' \u00b7 ' + (kp.entIdx + 1) + ' of ' + game.entities.length;
+  const val = kpValue();
+  $('kpRead').textContent = kp.buffer === '' ? '\u2013' : val;
+  $('kpRead').className = 'kp-read' + (val < 0 ? ' neg' : '');
+  $('kpNext').textContent = kp.entIdx >= game.entities.length - 1 ? 'Done' : 'Next';
+}
+
+function kpValue(){
+  if (kp.buffer === '') return 0;
+  const n = parseInt(kp.buffer, 10) || 0;
+  return kp.neg ? -n : n;
+}
+
+function highlightCell(){
+  document.querySelectorAll('.cell.active').forEach(c => c.classList.remove('active'));
+  const sel = '.cell[data-r="' + kp.round + '"][data-e="' + game.entities[kp.entIdx].id + '"]';
+  const el = document.querySelector(sel);
+  if (el){ el.classList.add('active'); el.scrollIntoView({ block:'nearest', inline:'center', behavior:'smooth' }); }
+}
+
+function commitCell(){
+  const e = game.entities[kp.entIdx];
+  game.rounds[kp.round].scores[e.id] = kp.buffer === '' ? 0 : kpValue();
+  save();
+  renderGrid();
+}
+
+function closeKeypad(){
+  kp.open = false;
+  $('scrim').classList.remove('up');
+  $('keypad').classList.remove('up');
+  document.querySelectorAll('.cell.active').forEach(c => c.classList.remove('active'));
+}
+
+function keypadKey(k){
+  if (k === 'close'){ commitCell(); closeKeypad(); checkFinish(); return; }
+  if (k === 'del'){ kp.buffer = kp.buffer.slice(0,-1); buzz(8); paintKeypad(); return; }
+  if (k === 'neg'){ kp.neg = !kp.neg; buzz(8); paintKeypad(); return; }
+  if (k === 'next'){
+    commitCell(); buzz(16);
+    if (kp.entIdx >= game.entities.length - 1){ closeKeypad(); checkFinish(); }
+    else { kp.entIdx++; const v = game.rounds[kp.round].scores[game.entities[kp.entIdx].id];
+           kp.buffer = (v === null || v === undefined) ? '' : String(Math.abs(v));
+           kp.neg = v < 0; paintKeypad(); highlightCell(); }
+    return;
+  }
+  if (kp.buffer.length >= 5) return;
+  kp.buffer += k;
+  if (kp.buffer.length > 1) kp.buffer = String(parseInt(kp.buffer,10));
+  buzz(8);
+  paintKeypad();
+}
+
+/* =====================================================================
+   WIN DETECTION
+===================================================================== */
+function checkFinish(){
+  if (game.status === 'complete') return;
+  if (!game.rounds.length) return;
+  if (!roundComplete(game.rounds[game.rounds.length - 1])) return;
+  if (game.threshold == null && game.bustAt == null) return;
+
+  const totals = game.entities.map(e => ({ id:e.id, v:total(e.id) }));
+
+  if (game.bustAt != null && totals.some(x => x.v <= game.bustAt)){
+    const alive = totals.filter(x => x.v > game.bustAt);
+    if (alive.length){
+      const best = Math.max.apply(null, alive.map(x => x.v));
+      declare(alive.filter(x => x.v === best).map(x => x.id), 'Out at ' + game.bustAt);
+      return;
+    }
+  }
+
+  if (game.threshold == null) return;
+  const reached = totals.some(x => x.v >= game.threshold);
+  if (!reached) return;
+
+  const best = game.mode === 'high'
+    ? Math.max.apply(null, totals.map(x => x.v))
+    : Math.min.apply(null, totals.map(x => x.v));
+  declare(totals.filter(x => x.v === best).map(x => x.id), null);
+}
+
+function declare(winnerIds, reason){
+  game.status = 'complete';
+  game.winnerIds = winnerIds;
+  game.endedAt = Date.now();
+  save();
+  renderGrid();
+  $('boardEyebrow').textContent = 'Finished';
+  showStamp(reason);
+}
+
+function showStamp(reason){
+  const wins = game.entities.filter(e => game.winnerIds.indexOf(e.id) !== -1);
+  const tie = wins.length > 1;
+
+  $('stampLabel').textContent = tie ? 'Drawn' : 'Winner';
+  $('stampName').textContent = tie ? wins.map(w => w.name).join(' & ') : (wins[0] ? wins[0].name : 'Nobody');
+  $('stampScore').textContent = (wins[0] ? total(wins[0].id) : 0) + ' points over ' +
+    game.rounds.length + (game.rounds.length === 1 ? ' round' : ' rounds') + (reason ? ' \u00b7 ' + reason : '');
+
+  const ranked = game.entities.slice().sort((a,b) =>
+    game.mode === 'high' ? total(b.id) - total(a.id) : total(a.id) - total(b.id));
+  $('stampList').innerHTML = ranked.map(e =>
+    '<div class="stamp-line"><span>' + esc(e.name) + '</span><span>' + total(e.id) + '</span></div>').join('');
+
+  $('stampWrap').classList.add('up');
+  buzz([90,50,150]);
+}
+
+function finishManually(){
+  if (!game.rounds.length){ toast('Score at least one round first.'); return; }
+  const l = leaders();
+  declare(l.ids, null);
+}
+
+function saveGame(){
+  $('stampWrap').classList.remove('up');
+  if (game.status !== 'complete'){ game.status = 'complete'; game.endedAt = Date.now(); }
+  const exists = S.games.findIndex(g => g.id === game.id);
+  if (exists === -1) S.games.unshift(game); else S.games[exists] = game;
+  if (S.games.length > 300) S.games.length = 300;
+  S.active = null;
+  save();
+  game = null;
+  backToSetup();
+  renderStats(); renderHistory();
+  toast('Saved to your history.');
+}
+
+function scrapGame(){
+  if (!confirm('Scrap this game? Nothing gets saved.')) return;
+  S.active = null; game = null; save();
+  backToSetup();
+  toast('Scrapped.');
+}
+
+function backToSetup(){
+  $('board').classList.add('hidden');
+  $('setup').classList.remove('hidden');
+  setup.playerIds = [];
+  renderRoster(); renderTemplates(); syncSetupUI();
+  checkResume();
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+
+/* =====================================================================
+   RESUME
+===================================================================== */
+function checkResume(){
+  const a = S.active;
+  const sheet = $('resumeSheet');
+  if (!a || !a.entities || !a.entities.length){ sheet.classList.add('hidden'); return; }
+  sheet.classList.remove('hidden');
+  $('resumeTitle').textContent = a.title;
+  const line = a.entities.map(e =>
+    e.name + ' ' + a.rounds.reduce((s,r) => s + (r.scores[e.id] || 0), 0)).join('  \u00b7  ');
+  $('resumeSub').textContent = a.rounds.length + (a.rounds.length === 1 ? ' round' : ' rounds') + '  \u00b7  ' + line;
+}
+
+/* =====================================================================
+   STATS
+===================================================================== */
+function computeStats(filterTpl){
+  const rows = {};
+  const pairs = {};
+  const done = S.games.filter(g => g.status === 'complete' &&
+    (filterTpl === 'all' || g.templateId === filterTpl || (filterTpl === 'custom' && !g.templateId)));
+
+  done.forEach(g => {
+    const winners = new Set();
+    g.entities.forEach(e => { if (g.winnerIds.indexOf(e.id) !== -1) e.memberIds.forEach(m => winners.add(m)); });
+    const all = [];
+    g.entities.forEach(e => e.memberIds.forEach(m => all.push(m)));
+
+    all.forEach(pid => {
+      if (!S.players[pid]) return;
+      if (!rows[pid]) rows[pid] = { pid, played:0, won:0, points:0 };
+      rows[pid].played++;
+      if (winners.has(pid)) rows[pid].won++;
+      const ent = g.entities.find(e => e.memberIds.indexOf(pid) !== -1);
+      if (ent) rows[pid].points += g.rounds.reduce((s,r) => s + (r.scores[ent.id] || 0), 0);
+    });
+
+    all.forEach(a => all.forEach(b => {
+      if (a >= b) return;
+      if (!S.players[a] || !S.players[b]) return;
+      const k = a + '|' + b;
+      if (!pairs[k]) pairs[k] = { a, b, met:0, aWon:0, bWon:0 };
+      pairs[k].met++;
+      if (winners.has(a) && !winners.has(b)) pairs[k].aWon++;
+      if (winners.has(b) && !winners.has(a)) pairs[k].bWon++;
+    }));
+  });
+
+  return {
+    rows: Object.values(rows).sort((x,y) =>
+      (y.won/Math.max(1,y.played)) - (x.won/Math.max(1,x.played)) || y.played - x.played),
+    pairs: Object.values(pairs).filter(p => p.met >= 2).sort((x,y) => y.met - x.met).slice(0,8),
+    total: done.length
+  };
+}
+
+function renderStats(){
+  const filters = [['all','All games'],['custom','Custom']].concat(TPL_ORDER.map(id => [id, TEMPLATES[id].name]));
+  $('statsFilter').innerHTML = filters.map(f =>
+    '<button type="button" class="chip" data-f="' + f[0] + '" aria-pressed="' + (S.filter === f[0]) + '">' +
+    esc(f[1]) + '</button>').join('');
+  $('statsFilter').querySelectorAll('.chip').forEach(c =>
+    c.addEventListener('click', () => { S.filter = c.dataset.f; save(); renderStats(); }));
+
+  const st = computeStats(S.filter);
+  $('statsSub').textContent = st.total
+    ? st.total + (st.total === 1 ? ' finished game' : ' finished games') + ' counted.'
+    : 'Nothing finished yet.';
+
+  if (!st.rows.length){
+    $('statsList').innerHTML = '<div class="empty-note">Finish a game and the ledger starts here.</div>';
+    $('h2hSheet').classList.add('hidden');
+    return;
+  }
+
+  const shown = isPro() ? st.rows : st.rows.slice(0,3);
+  $('statsList').innerHTML = shown.map(r => {
+    const pct = Math.round((r.won / r.played) * 100);
+    return '<div class="stat-row">' +
+      '<span class="dot" style="background:' + playerColour(r.pid) + '">' + esc(initials(playerName(r.pid))) + '</span>' +
+      '<div style="flex:1;min-width:0">' +
+        '<div class="stat-name">' + esc(playerName(r.pid)) + '</div>' +
+        '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+      '</div>' +
+      '<div class="stat-num">' + r.won + '/' + r.played + '</div>' +
+      '<div class="stat-pct">' + pct + '%</div>' +
+    '</div>';
+  }).join('') + (!isPro() && st.rows.length > 3
+    ? '<div class="empty-note">' + (st.rows.length - 3) + ' more players in the full ledger. Pro shows everyone.</div>' : '');
+
+  if (isPro() && st.pairs.length){
+    $('h2hSheet').classList.remove('hidden');
+    $('h2hList').innerHTML = st.pairs.map(p =>
+      '<div class="stat-row"><div class="stat-name">' + esc(playerName(p.a)) + ' v ' + esc(playerName(p.b)) + '</div>' +
+      '<div class="stat-pct">' + p.aWon + '&ndash;' + p.bWon + '</div></div>').join('');
+  } else {
+    $('h2hSheet').classList.add('hidden');
+  }
+}
+
+/* =====================================================================
+   HISTORY
+===================================================================== */
+function renderHistory(){
+  if (!S.games.length){
+    $('historyList').innerHTML = '<div class="empty-note">No finished games yet.</div>';
+    return;
+  }
+  $('historyList').innerHTML = S.games.map((g,i) => {
+    const w = g.entities.filter(e => g.winnerIds.indexOf(e.id) !== -1).map(e => e.name).join(' & ') || 'No result';
+    const d = new Date(g.endedAt || g.startedAt);
+    return '<div class="hist" data-i="' + i + '" role="button" tabindex="0">' +
+      '<div class="hist-main">' +
+        '<div class="hist-title">' + esc(g.title) + '</div>' +
+        '<div class="hist-sub">' + esc(w) + ' \u00b7 ' + g.rounds.length + ' rounds \u00b7 ' + g.entities.length + ' sides</div>' +
+      '</div>' +
+      '<div class="hist-when">' + d.toLocaleDateString('en-AU',{day:'2-digit',month:'short'}) + '<br>' +
+        d.toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit'}) + '</div>' +
+    '</div>';
+  }).join('');
+
+  $('historyList').querySelectorAll('.hist').forEach(h => {
+    h.addEventListener('click', () => openArchived(parseInt(h.dataset.i,10)));
+  });
+}
+
+function openArchived(i){
+  game = JSON.parse(JSON.stringify(S.games[i]));
+  switchView('play');
+  showBoard();
+  toast('Archived sheet. Read only.');
+}
+
+/* =====================================================================
+   BACKUP
+===================================================================== */
+function backup(){
+  const blob = new Blob([JSON.stringify(S,null,2)], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'scorepad-backup-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('Backup downloaded.');
+}
+
+/* =====================================================================
+   VIEWS
+===================================================================== */
+function switchView(v){
+  ['play','stats','history'].forEach(name => {
+    $('view-' + name).classList.toggle('hidden', name !== v);
+  });
+  document.querySelectorAll('.tab').forEach(t =>
+    t.setAttribute('aria-selected', String(t.dataset.view === v)));
+  if (v === 'stats') renderStats();
+  if (v === 'history') renderHistory();
+  window.scrollTo({ top:0 });
+}
+
+/* =====================================================================
+   WIRING
+===================================================================== */
+function init(){
+  S = load();
+  save();
+
+  renderTemplates();
+  renderRoster();
+  syncSetupUI();
+  checkResume();
+  renderStats();
+  renderHistory();
+
+  $('btnAddPlayer').addEventListener('click', () => {
+    const el = $('newPlayerName');
+    const id = addPlayer(el.value);
+    if (!id){ toast('Give them a name first.'); return; }
+    if (setup.playerIds.indexOf(id) === -1) setup.playerIds.push(id);
+    el.value = '';
+    save(); renderRoster();
+  });
+  $('newPlayerName').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnAddPlayer').click(); });
+
+  $('segHigh').addEventListener('click', () => { setup.mode = 'high'; syncSetupUI(); });
+  $('segLow').addEventListener('click',  () => { setup.mode = 'low';  syncSetupUI(); });
+  $('segSolo').addEventListener('click', () => { setup.teams = false; syncSetupUI(); });
+  $('segTeams').addEventListener('click',() => { setup.teams = true;  syncSetupUI(); });
+  $('targetInput').addEventListener('input', e => {
+    const v = e.target.value.trim();
+    setup.threshold = v === '' ? null : parseInt(v,10);
+  });
+
+  $('btnStart').addEventListener('click', startGame);
+  $('btnAddRound').addEventListener('click', addRound);
+  $('btnUndoRound').addEventListener('click', deleteLastRound);
+  $('btnFinish').addEventListener('click', finishManually);
+  $('btnScrap').addEventListener('click', scrapGame);
+
+  $('btnResume').addEventListener('click', () => { game = S.active; showBoard(); });
+  $('btnCloseArchive').addEventListener('click', () => {
+    game = null;
+    $('board').classList.add('hidden');
+    $('setup').classList.remove('hidden');
+    switchView('history');
+  });
+  $('btnAbandon').addEventListener('click', () => {
+    if (!confirm('Bin the unfinished game?')) return;
+    S.active = null; save(); checkResume(); toast('Binned.');
+  });
+
+  document.querySelectorAll('.key').forEach(k =>
+    k.addEventListener('click', () => keypadKey(k.dataset.k)));
+  $('scrim').addEventListener('click', () => { commitCell(); closeKeypad(); checkFinish(); });
+
+  $('btnStampDone').addEventListener('click', saveGame);
+  $('btnStampBack').addEventListener('click', () => {
+    $('stampWrap').classList.remove('up');
+    game.status = 'active'; game.winnerIds = []; save(); renderGrid();
+    toast('Carrying on. The target no longer stops play.');
+    game.threshold = null; save(); renderGrid();
+  });
+
+  document.querySelectorAll('.tab').forEach(t =>
+    t.addEventListener('click', () => switchView(t.dataset.view)));
+
+  $('btnBackup').addEventListener('click', backup);
+  $('btnPro').addEventListener('click', () => {
+    S.pro = !S.pro; save();
+    $('btnPro').classList.toggle('on', S.pro);
+    renderTemplates(); syncSetupUI(); renderStats();
+    toast(S.pro ? 'Pro preview on. Everything unlocked.' : 'Pro preview off.');
+  });
+  $('btnPro').classList.toggle('on', !!S.pro);
+
+  document.addEventListener('keydown', e => {
+    if (!kp.open) return;
+    if (/^[0-9]$/.test(e.key)) keypadKey(e.key);
+    else if (e.key === 'Backspace') keypadKey('del');
+    else if (e.key === 'Enter') keypadKey('next');
+    else if (e.key === 'Escape') keypadKey('close');
+    else if (e.key === '-') keypadKey('neg');
+  });
+}
+
+document.addEventListener('DOMContentLoaded', init);
+
+if ('serviceWorker' in navigator){
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>
